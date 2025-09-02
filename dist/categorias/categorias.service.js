@@ -24,6 +24,24 @@ let CategoriasService = class CategoriasService {
         new categoria_entity_1.Categoria(3, new Date('2023-10-03'), true, 'Bienestar'),
     ];
     async create(createCategoriaDto) {
+        const categoriaExist = await this.prisma.categorias.findFirst({
+            where: { nombre_categoria: createCategoriaDto.nombre_categoria },
+        });
+        if (categoriaExist) {
+            throw new common_1.HttpException({
+                status: 404,
+                error: 'La categoria ya existe',
+            }, 404);
+        }
+        else {
+            const CategoriaCreada = await this.prisma.categorias.create({
+                data: createCategoriaDto,
+            });
+            return {
+                success: true,
+                data: CategoriaCreada,
+            };
+        }
         return await this.prisma.categorias.create({
             data: {
                 nombre_categoria: createCategoriaDto.nombre_categoria,
@@ -31,10 +49,22 @@ let CategoriasService = class CategoriasService {
             },
         });
     }
-    findAll() {
-        return this.prisma.categorias.findMany({
+    async findAll() {
+        const resultadosCategorias = await this.prisma.categorias.findMany({
             orderBy: [{ nombre_categoria: 'desc' }],
         });
+        if (resultadosCategorias.length === 0) {
+            throw new common_1.HttpException({
+                status: false,
+                error: 'categoria no encontrada',
+            }, 404);
+        }
+        else {
+            return {
+                "success": true,
+                "data": resultadosCategorias,
+            };
+        }
     }
     async findOne(id) {
         let marca = await this.prisma.categorias.findFirst({
@@ -51,14 +81,37 @@ let CategoriasService = class CategoriasService {
             return marca;
         }
     }
-    update(id, UpdateCategoriaDto) {
-        return `This action updates a #${id} categoria`;
-    }
-    remove(id) {
-        this.categorias = this.categorias.filter(function (Categoria) {
-            return Categoria.id !== id;
+    async update(id, UpdateCategoriaDto) {
+        const categoria = await this.findOne(id);
+        if (!categoria) {
+            throw new common_1.HttpException({
+                status: 404,
+                error: 'Categoria no encontrada',
+            }, 404);
+        }
+        const categoriaActualizada = await this.prisma.categorias.update({
+            where: { id_categoria: id },
+            data: UpdateCategoriaDto,
         });
-        return `Categoria con id ${id} eliminada`;
+        return categoriaActualizada;
+    }
+    async remove(id) {
+        const categorias = await this.findOne(id);
+        if (!categorias) {
+            throw new common_1.HttpException({
+                success: false,
+                error: 'Categoria no encontrada',
+            }, 404);
+        }
+        else {
+            await this.prisma.categorias.delete({
+                where: { id_categoria: id },
+            });
+            return {
+                success: true,
+                deleted_id: id,
+            };
+        }
     }
 };
 exports.CategoriasService = CategoriasService;

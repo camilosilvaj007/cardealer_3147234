@@ -1,0 +1,25 @@
+meta {
+  name: crear
+  type: http
+  seq: 2
+}
+
+post {
+  url: http://localhost:3010/categorias
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  { 
+    "nombre_categoria" : "Cultura"
+  }
+}
+
+settings {
+  encodeUrl: true
+}
